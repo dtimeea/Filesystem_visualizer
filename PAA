@@ -1,0 +1,99 @@
+clc
+load data.mat
+
+WPM = 10;
+dot_duration=60/(50*WPM);
+
+units_per_word = 60;
+total_duration = units_per_word*dot_duration;
+
+[inputAudio, fs] = audioread('morseCode1.wav');
+time = (0:length(inputAudio)-1)/fs;
+
+inputAudio = inputAudio/max(abs(inputAudio));
+
+figure;
+subplot(2,1,1);
+plot(time, inputAudio);
+title('Waveform for Morse Code');
+xlabel('Time(s)');
+ylabel('Amplitudine');
+grid on;
+
+threshold = 0.5;
+signalBinary = inputAudio > threshold;
+
+subplot(2,1,2);
+plot(time, signalBinary);
+title('Binary for Morse Code');
+xlabel('Time(s)');
+ylabel('Binary Signal');
+grid on;
+
+dotsDuration = dot_duration;
+dashDuration = 3*dotsDuration;
+symbol = dotsDuration;
+letter = 3 * dotsDuration;
+word = 7 * dotsDuration;
+
+binaryDiff = diff([0; signalBinary]); 
+onsets = find(binaryDiff == 1); 
+offsets = find(binaryDiff == -1); 
+
+mCode = '';
+for i = 1:length(onsets)
+    duration = (offsets(i) - onsets(i)) / fs; 
+    if duration < dotsDuration + dotsDuration / 2
+        mCode = [mCode '.'];
+    elseif duration < dashDuration + dashDuration / 2
+        mCode = [mCode '-'];
+    end
+    
+    
+    if i < length(onsets)
+        gap = (onsets(i + 1) - offsets(i)) / fs;
+        if gap >= word_gap - symbol_gap
+            mCode = [mCode ' / ']; 
+        elseif gap >= letter_gap - symbol_gap
+            mCode = [mCode ' ']; 
+        end
+    end
+end
+
+disp(['Morse Code: ', mCode]);
+
+%decode sound to morse
+
+	%your code goes here!!!
+	
+
+%decode morse to text (do not change this part!!!)
+%mCode = '-.. ... .--. .-.. .- -... ... ';
+deco = [];
+mCode = [mCode ' '];	%mCode is an array containing the morse characters to be decoded to text
+lCode = [];
+
+for j=1:length(mCode)
+    if(strcmp(mCode(j),' ') || strcmp(mCode(j),'/'))
+        for i=double('a'):double('z')
+            letter = getfield(morse,char(i));
+            if strcmp(lCode, letter)
+                deco = [deco char(i)];
+            end
+        end
+        for i=0:9
+            numb = getfield(morse,['nr',num2str(i)]);
+            if strcmp(lCode, numb)
+                deco = [deco, num2str(i)];
+            end
+        end
+        lCode = [];
+    else
+        lCode = [lCode mCode(j)];
+    end
+    if strcmp(mCode(j),'/')
+        deco = [deco ' '];
+    end
+end
+
+fprintf('Decode : %s \n', deco);
